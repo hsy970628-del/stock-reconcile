@@ -123,6 +123,7 @@ tr.ign td{opacity:.55}tr.ign td:last-child{opacity:1}.ignb{margin-top:6px}
  <a href="#mismatch" data-v="mismatch">불일치 재고<em id="cMis">0</em></a>
  <a href="#mapping" data-v="mapping">매핑 검토<em id="cMap">0</em></a>
  <a href="#manage" data-v="manage">매핑 관리<em id="cMg">0</em></a>
+ <a href="#perm" data-v="perm">영구 제외<em id="cPerm">0</em></a>
 </nav>
 
 <main class="wrap" style="padding:0 max(4vw,16px) 60px">
@@ -186,13 +187,6 @@ tr.ign td{opacity:.55}tr.ign td:last-child{opacity:1}.ignb{margin-top:6px}
   <h2 style="margin-top:18px">최근 작업</h2>
   <p class="note">매핑 검토·매핑 관리에서 누른 작업이 시간순으로 남습니다. 잘못 누른 작업은 되돌리기를 누르면 그 전 상태로 돌아갑니다.</p>
   <div id="tHist"></div>
-  <h2>제외 목록</h2>
-  <p class="note">대조에서 제외한 판매처 상품입니다(직접 제외 + 공유 매핑표의 제외). <b>복구</b>를 누르면 다시 대조 대상이 되고, 원래 연결이 있으면 그 연결로, 없으면 자동 규칙으로 찾습니다. 그래도 못 찾으면 매핑 검토 탭의 미매핑에 나타납니다.</p>
-  <div class="tools" style="position:static">
-   <input type="search" id="qEx" placeholder="제외된 상품 검색">
-   <select id="cEx" aria-label="판매처"><option value="">모든 판매처</option><option>cafe24</option><option>컬리</option><option>W컨셉</option><option>그로잉</option></select>
-  </div>
-  <div id="tEx"></div>
   <h2>저장된 매핑 전체</h2>
   <p class="note">공유 매핑표(mapping.json)·자동 누적·수동 지정을 합친 목록입니다. 연결된 셀메이트 칸에 다른 옵션을 지정하면 수동 지정으로 덮어씁니다. 공유 매핑표 값은 파일을 직접 바꾸지 않고, 수동 지정으로 덮어쓴 뒤 mapping.json을 내려받아 올리면 팀 전체에 반영됩니다.</p>
   <div class="tools">
@@ -204,6 +198,24 @@ tr.ign td{opacity:.55}tr.ign td:last-child{opacity:1}.ignb{margin-top:6px}
    <p class="note" style="margin:0"><b>연결이 틀렸을 때</b> — 맞는 옵션을 알면 "다른 셀메이트 옵션 검색"에서 바로 고르세요. 모르면 <b>매핑 해제</b>를 누르면 연결이 끊기고, 매핑 검토 탭의 미매핑 목록으로 돌아가 다시 지정할 수 있습니다. 잘못 누른 해제는 "해제 취소"나 최근 작업의 되돌리기로 되돌립니다.</p>
   </div>
   <div id="tMan"></div>
+  <h2>제외 목록</h2>
+  <p class="note">대조에서 제외한 판매처 상품입니다(직접 제외 + 공유 매핑표의 제외). 다시 볼 필요가 없으면 <b>영구 제외</b>를 눌러 영구 제외 탭으로 보내세요. <b>복구</b>를 누르면 다시 대조 대상이 되고, 원래 연결이 있으면 그 연결로, 없으면 자동 규칙으로 찾습니다. 그래도 못 찾으면 매핑 검토 탭의 미매핑에 나타납니다.</p>
+  <div class="tools" style="position:static">
+   <input type="search" id="qEx" placeholder="제외된 상품 검색">
+   <select id="cEx" aria-label="판매처"><option value="">모든 판매처</option><option>cafe24</option><option>컬리</option><option>W컨셉</option><option>그로잉</option></select>
+  </div>
+  <div id="tEx"></div>
+ </div>
+
+ <div class="view" id="v-perm">
+  <div class="mapbox" style="margin-top:18px"><p class="note" style="margin:0"><b>영구 제외</b>한 항목은 대조 계산, 불일치 재고, 매핑 검토, 매핑 관리 어디에도 나오지 않고 이 탭에만 모입니다. 다시 신경 써야 하면 <b>복구</b>를 누르세요. 팀에 공유하려면 mapping.json을 내려받아 저장소에 올리면 영구 제외 목록도 함께 넘어갑니다.</p></div>
+  <h2>셀메이트 옵션</h2>
+  <p class="note">불일치 재고 탭에서 영구 제외한 셀메이트 옵션입니다. 이 옵션에 연결된 판매처 재고도 함께 빠집니다.</p>
+  <div id="tPermSm"></div>
+  <h2>판매처 상품</h2>
+  <p class="note">매핑 검토 탭·제외 목록에서 영구 제외한 판매처 상품입니다. 복구하면 매핑 관리 탭의 제외 목록으로 돌아갑니다.</p>
+  <div class="tools" style="position:static"><input type="search" id="qPerm" placeholder="판매처 상품 검색"></div>
+  <div id="tPermCh"></div>
  </div>
 </main>
 <div class="toast" id="toast" role="status"></div>
@@ -395,6 +407,8 @@ const Engine = (() => {
     let stale = '';
     const viaMap = (bc, how, conf, src) => {
       if (bc === '제외') return { sm: null, how: how + ' — 대조 제외', conf: 'manual', src };
+      if (bc === '영구제외') return { sm: null, how: '영구 제외', conf: 'manual', src, perm: true };
+      if (maps.permSm && maps.permSm.has(normCode(bc))) return { sm: null, how: '영구 제외된 셀메이트 옵션', conf: 'manual', src, perm: true };
       const arr = M.idx.code.get(normCode(bc));
       if (arr && arr.length) return { sm: pickBest(arr).i, how, conf, src };
       stale = stale || (how + ' 바코드(' + bc + ')가 셀메이트에 없음');
@@ -438,14 +452,16 @@ const Engine = (() => {
 
   function run(data, opts = {}) {
     opts = Object.assign({ skipF: true, manual: {}, shared: {}, learned: {}, exclude: [], dropLS: true }, opts);
-    const maps = { manual: opts.manual, shared: opts.shared, learned: opts.learned }, learnedNew = {};
+    const maps = { manual: opts.manual, shared: opts.shared, learned: opts.learned, permSm: opts.permSm || new Set() }, learnedNew = {};
     const kw = opts.exclude.map(k => k.trim().toUpperCase()).filter(Boolean);
     const hit = name => kw.some(k => String(name).toUpperCase().includes(k));
-    let dropLS = 0, dropKw = 0;
+    let dropLS = 0, dropKw = 0, dropPerm = 0;
+    const permSm = opts.permSm || new Set();
     const smRows = data.sm.filter(r => {
       const nm = s(r['상품명']);
       if (opts.dropLS && /^\s*\[LS\]/i.test(nm)) { dropLS++; return false; }
       if (hit(nm)) { dropKw++; return false; }
+      if (permSm.has(normCode(r['바코드번호']))) { dropPerm++; return false; }
       return true;
     });
     const M = buildMaster(smRows);
@@ -470,14 +486,14 @@ const Engine = (() => {
           const bu = BRAND[c.brand] || c.brand.toUpperCase();
           const other = ch === 'ku' && c.brand && !suppliers.has(bu);
           const ex = m && !m.stale;
-          lines.push({ ...c, status: ex ? 'excluded' : (other && !m ? 'other' : 'unmapped'), conf: m ? m.conf : '', src: m ? m.src : '', how: m ? m.how : (other ? '타 브랜드(' + c.brand + ')' : '매핑 실패') });
+          lines.push({ ...c, status: m && m.perm ? 'perm' : ex ? 'excluded' : (other && !m ? 'other' : 'unmapped'), conf: m ? m.conf : '', src: m ? m.src : '', how: m ? m.how : (other ? '타 브랜드(' + c.brand + ')' : '매핑 실패') });
         }
       }
     }
     for (const r of res) {
       r.sum = r.c24 + r.ku + r.w + r.gs; r.diff = r.qty - r.sum; r.review = r.links.some(l => l.conf === 'review');
     }
-    return { master: res, lines, learnedNew, dropLS, dropKw, has: Object.fromEntries(Object.keys(SPEC).map(k => [k, !!data[k]])) };
+    return { master: res, lines, learnedNew, dropLS, dropKw, dropPerm, has: Object.fromEntries(Object.keys(SPEC).map(k => [k, !!data[k]])) };
   }
 
   return { SPEC, toObjects, run, parseName, parseOpt, s, num };
@@ -501,7 +517,7 @@ const SLOTS = [
 const store = { get(k, d){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch(e){ return d; } }, set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} } };
 const DEF_EX = '쇼핑백, 부자재, ROPE BELT, 로프 벨트';
 const DEF_NOTES = {};
-const state = { data:{}, files:{}, err:{}, manual: store.get('stockrec.manual.v2', {}), smNames: store.get('stockrec.smnames.v1', {}), hist: store.get('stockrec.hist.v1', []), names: store.get('stockrec.names.v1', {}), learned: store.get('stockrec.learned.v1', {}), shared: {}, sharedMsg: '공유 매핑표 불러오는 중…', notes: store.get('stockrec.notes.v1', DEF_NOTES), ignore: store.get('stockrec.ignore.v1', {}), R:null };
+const state = { data:{}, files:{}, err:{}, manual: store.get('stockrec.manual.v2', {}), smNames: store.get('stockrec.smnames.v1', {}), hist: store.get('stockrec.hist.v1', []), names: store.get('stockrec.names.v1', {}), learned: store.get('stockrec.learned.v1', {}), shared: {}, sharedMsg: '공유 매핑표 불러오는 중…', notes: store.get('stockrec.notes.v1', DEF_NOTES), ignore: store.get('stockrec.ignore.v1', {}), permSm: store.get('stockrec.permsm.v1', {}), permOff: store.get('stockrec.permoff.v1', {}), sharedPermSm: {}, R:null };
 $('exKw').value = store.get('stockrec.exclude.v1', DEF_EX);
 const nkey = r => (r.barcode || r.name + '|' + r.opt).replace(/[^0-9A-Za-z가-힣|]/g, '').toUpperCase();
 const noteOf = r => { const n = state.notes[nkey(r)]; return n && n.diff === r.diff ? n : null; };
@@ -559,14 +575,14 @@ function recompute(){
   $('f-' + s.k).textContent = state.err[s.k] ? state.err[s.k] : d ? `${state.files[s.k]} · ${d.length.toLocaleString()}행` : '클릭하거나 파일을 끌어 놓기';
  }
  if (!state.data.sm) { $('status').textContent = '셀메이트 파일이 기준입니다. 먼저 올려 주세요.'; state.R = null; render(); return; }
- state.R = Engine.run(state.data, { skipF: $('skipF').checked, manual: state.manual, shared: state.shared, learned: state.learned, dropLS: $('dropLS').checked, exclude: $('exKw').value.split(',') });
+ state.R = Engine.run(state.data, { skipF: $('skipF').checked, manual: state.manual, shared: state.shared, learned: state.learned, permSm: new Set(Object.keys(permSmAll())), dropLS: $('dropLS').checked, exclude: $('exKw').value.split(',') });
  if ($('learnOn').checked) { let n = 0; for (const [k, v] of Object.entries(state.R.learnedNew)) if (state.learned[k] !== v && !(state.shared[k] && state.shared[k].b === v)) { state.learned[k] = v; n++; } if (n) store.set('stockrec.learned.v1', state.learned); }
  state.R.master.forEach(r => { state.smNames[nb(r.barcode)] = [r.name, r.opt]; }); store.set('stockrec.smnames.v1', state.smNames);
  const R = state.R, tot = { sm:0, c24:0, ku:0, w:0, gs:0 };
  R.master.forEach(r => { tot.sm += r.qty; tot.c24 += r.c24; tot.ku += r.ku; tot.w += r.w; tot.gs += r.gs; });
  for (const k in tot) $('q-' + k).textContent = state.data[k] ? fmt(tot[k]) : '—';
  const miss = SLOTS.filter(s => !state.data[s.k]).map(s => s.t);
- const dropped = `셀메이트 제외 ${fmt(R.dropLS + R.dropKw)}행 ([LS] ${fmt(R.dropLS)} · 키워드 ${fmt(R.dropKw)})`;
+ const dropped = `셀메이트 제외 ${fmt(R.dropLS + R.dropKw + R.dropPerm)}행 ([LS] ${fmt(R.dropLS)} · 키워드 ${fmt(R.dropKw)} · 영구 제외 ${fmt(R.dropPerm)})`;
  $('status').textContent = (miss.length ? `아직 없음: ${miss.join(', ')} — 없는 판매처는 0으로 계산` : '파일 5개 모두 반영됨') + ' · ' + dropped;
  render();
 }
@@ -609,12 +625,12 @@ function render(){
  const qm = $('qMis').value.trim().toUpperCase();
  const ML = misList(bad);
  const optRow = r => { const [c, a] = cause(r);
-  return `<tr class="bad${r.review ? ' rev' : ''}">${cells(r)}<td class="cause"><b>${esc(c)}</b><span>${esc(a)}</span><input class="noteIn" placeholder="사유를 알면 적어 두기" data-k="${esc(nkey(r))}" data-d="${r.diff}" aria-label="사유 메모"><button class="btn mini ignb" data-ign="${esc(nkey(r))}" data-r="${r.i}">안 봐도 됨</button></td><td>${linkTags(r)}</td></tr>`; };
+  return `<tr class="bad${r.review ? ' rev' : ''}">${cells(r)}<td class="cause"><b>${esc(c)}</b><span>${esc(a)}</span><input class="noteIn" placeholder="사유를 알면 적어 두기" data-k="${esc(nkey(r))}" data-d="${r.diff}" aria-label="사유 메모"><button class="btn mini ignb" data-ign="${esc(nkey(r))}" data-r="${r.i}">안 봐도 됨</button> <button class="btn mini ignb" data-permsm="${r.i}">영구 제외</button></td><td>${linkTags(r)}</td></tr>`; };
  const sg = n => (n > 0 ? '+' : '') + fmt(n);
  const body = ML.groups ? ML.groups.map(g => `<tr class="grp"><td colspan="10"><span class="gname">${esc(g.name)}</span><span class="gsum">옵션 ${g.rows.length}개 불일치${g.plus ? ` · <span class="gp">+${fmt(g.plus)}</span>` : ''}${g.minus ? ` · <span class="gm">${fmt(g.minus)}</span>` : ''}</span></td></tr>` + g.rows.map(optRow).join('')).join('') : ML.rows.map(optRow).join('');
  $('tMis').innerHTML = ML.rows.length ? `<p class="note">${fmt(ML.rows.length)}개 옵션${ML.groups ? ` · ${fmt(ML.groups.length)}개 상품` : ''} · + 합계 ${sg(ML.rows.filter(r => r.diff > 0).reduce((a, r) => a + r.diff, 0))} / − 합계 ${fmt(ML.rows.filter(r => r.diff < 0).reduce((a, r) => a + r.diff, 0))}</p><div class="scroll"><table><thead><tr>${HEAD}<th>원인 → 조치</th><th>매핑 근거</th></tr></thead><tbody>${body}</tbody></table></div>` : '<div class="empty">조건에 맞는 불일치 옵션이 없습니다.</div>';
  $('tIgn').innerHTML = ign.length ? `<div class="scroll"><table><thead><tr>${HEAD}<th>숨긴 날 · 당시 차이</th><th></th></tr></thead><tbody>${ign.map(r => { const g = state.ignore[nkey(r)];
-  return `<tr class="ign">${cells(r)}<td class="op2">${esc(new Date(g.t).toLocaleDateString('ko-KR'))} · ${g.diff > 0 ? '+' : ''}${fmt(g.diff)}</td><td><button class="btn mini" data-unign="${esc(nkey(r))}">복구</button></td></tr>`; }).join('')}</tbody></table></div>`
+  return `<tr class="ign">${cells(r)}<td class="op2">${esc(new Date(g.t).toLocaleDateString('ko-KR'))} · ${g.diff > 0 ? '+' : ''}${fmt(g.diff)}</td><td><button class="btn mini" data-unign="${esc(nkey(r))}">복구</button> <button class="btn mini" data-permsm="${r.i}">영구 제외</button></td></tr>`; }).join('')}</tbody></table></div>`
   : '<div class="empty">숨긴 불일치가 없습니다.</div>';
  $('tKnown').innerHTML = known.length ? `<div class="scroll"><table><thead><tr>${HEAD}<th>사유 (지우면 다시 불일치로)</th></tr></thead><tbody>${known.map(r =>
   `<tr class="known">${cells(r)}<td class="cause"><input class="noteIn" value="${esc(noteOf(r).note)}" data-k="${esc(nkey(r))}" data-d="${r.diff}" aria-label="사유 메모"></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">사유를 적어 둔 불일치가 없습니다.</div>';
@@ -641,7 +657,7 @@ function renderMap(){
   const m = l.sm != null ? R.master[l.sm] : null;
   return `<tr class="${l.status === 'unmapped' ? 'bad' : ''}${l.conf === 'review' ? ' rev' : ''}"><td>${CH[l.ch]}</td><td><div class="nm">${esc(l.name)}</div><div class="op2">${esc(l.opt)}</div></td><td class="n">${fmt(l.qty)}</td>
   <td>${m ? `<div class="nm">${esc(m.name)}</div><div class="op2">${esc(m.opt)}</div>` : '<span class="tag x">없음</span>'}</td><td><span class="tag${l.conf === 'review' ? ' r' : l.status === 'unmapped' ? ' x' : ''}">${esc(l.how)}</span></td>
-  <td><div class="mapcell"><input class="mapin" list="smList" placeholder="셀메이트 옵션 검색" data-id="${esc(l.id)}" aria-label="셀메이트 옵션 지정">${l.conf === 'review' && l.bc ? `<button class="btn mini" data-ok="${esc(l.id)}" data-sm="${esc(l.bc)}">맞음</button>` : ''}<button class="btn mini" data-ex="${esc(l.id)}">제외</button>${state.manual[l.id] != null ? `<button class="btn mini" data-un="${esc(l.id)}">${state.manual[l.id] === '해제' ? '해제 취소' : '수동 지정 취소'}</button>` : ''}</div></td></tr>`; }).join('')}</tbody></table></div>`
+  <td><div class="mapcell"><input class="mapin" list="smList" placeholder="셀메이트 옵션 검색" data-id="${esc(l.id)}" aria-label="셀메이트 옵션 지정">${l.conf === 'review' && l.bc ? `<button class="btn mini" data-ok="${esc(l.id)}" data-sm="${esc(l.bc)}">맞음</button>` : ''}<button class="btn mini" data-ex="${esc(l.id)}">제외</button><button class="btn mini" data-permch="${esc(l.id)}">영구 제외</button>${state.manual[l.id] != null ? `<button class="btn mini" data-un="${esc(l.id)}">${state.manual[l.id] === '해제' ? '해제 취소' : '수동 지정 취소'}</button>` : ''}</div></td></tr>`; }).join('')}</tbody></table></div>`
   : '<div class="empty">확인할 행이 없습니다.</div>';
  $('mapJson').value = exportJson();
 }
@@ -663,13 +679,14 @@ function valHtml(v, idx, kind){
  if (v == null) return `<span class="op2">${kind === 'learned' ? '누적 없음' : '수동값 없음 (공유·누적·자동 적용)'}</span>`;
  if (v === '제외') return '<span class="tag x">대조 제외</span>';
  if (v === '자동') return '<span class="tag">저장 매핑 무시 · 자동 규칙</span>';
+ if (v === '영구제외') return '<span class="tag">영구 제외</span>';
  if (v === '해제') return '<span class="tag r">매핑 해제됨</span><div class="op2">매핑 검토 탭(미매핑)에서 다시 지정하세요</div>';
  const L = smLabel(v, idx);
  const miss = state.R && !(L && L.live);
  return (L ? `<div class="nm">${esc(L.name)}</div><div class="op2">${esc(L.opt)}</div>` : '<div class="op2">상품명 정보 없음 — 셀메이트 파일을 올리면 표시됩니다</div>') +
   (miss ? '<div class="tag x">⚠ 현재 셀메이트 파일에 없는 바코드</div>' : '') + `<div class="bc">${esc(v)}</div>`;
 }
-const shortLabel = (v, idx) => { if (v === '제외') return '대조 제외'; if (v === '해제') return '매핑 해제'; const L = smLabel(v, idx); return L ? L.name + ' · ' + L.opt : v; };
+const shortLabel = (v, idx) => { if (v === '제외') return '대조 제외'; if (v === '영구제외') return '영구 제외'; if (v === '해제') return '매핑 해제'; const L = smLabel(v, idx); return L ? L.name + ' · ' + L.opt : v; };
 function renderExcluded(list, idx){
  const q = $('qEx').value.trim().toUpperCase(), ch = $('cEx').value;
  const qty = {}; if (state.R) state.R.lines.forEach(l => { qty[l.id] = l.qty; });
@@ -681,8 +698,29 @@ function renderExcluded(list, idx){
   <div class="scroll"><table><thead><tr><th>판매처</th><th>판매처 상품 / 옵션 · 키</th><th class="n">현재 재고</th><th>제외한 곳</th><th></th></tr></thead><tbody>${rows.map(r =>
   `<tr><td>${esc(r.ch)}</td><td><div class="nm">${esc(r.n || '(이름 정보 없음)')}</div><div class="bc">${esc(r.k)}</div></td><td class="n">${r.k in qty ? fmt(qty[r.k]) : '<span class="op2">—</span>'}</td>
   <td><span class="srcTag s-${r.src}">${r.src === 'manual' ? '직접 제외' : '공유 매핑표'}</span>${r.under && r.under[1] !== '제외' ? `<div class="op2" style="margin-top:4px">복구 시 연결: ${esc(shortLabel(r.under[1], idx))}</div>` : ''}</td>
-  <td><button class="btn mini" data-rest="${esc(r.k)}">복구</button></td></tr>`).join('')}</tbody></table></div>`
+  <td><button class="btn mini" data-rest="${esc(r.k)}">복구</button> <button class="btn mini" data-permch="${esc(r.k)}">영구 제외</button></td></tr>`).join('')}</tbody></table></div>`
   : '<div class="empty">제외한 상품이 없습니다.</div>';
+}
+function permSmAll(){ const o = {}; for (const [k, v] of Object.entries(state.sharedPermSm)) if (!state.permOff[k]) o[k] = { ...v, shared: true }; for (const [k, v] of Object.entries(state.permSm)) o[k] = v; return o; }
+function setPermSm(k, v, msg){
+ const prevLocal = state.permSm[k], prevOff = state.permOff[k];
+ if (v) { state.permSm[k] = v; delete state.permOff[k]; } else { delete state.permSm[k]; if (state.sharedPermSm[k]) state.permOff[k] = true; }
+ store.set('stockrec.permsm.v1', state.permSm); store.set('stockrec.permoff.v1', state.permOff); recompute();
+ if (msg) toast(msg, { a: 'permsmUndo', k, v: { prevLocal, prevOff } });
+}
+function renderPerm(chRows, idx){
+ const all = permSmAll(), sm = Object.entries(all).sort((a, b) => (b[1].t || 0) - (a[1].t || 0));
+ const day = t => t ? new Date(t).toLocaleDateString('ko-KR') : '공유 목록';
+ $('tPermSm').innerHTML = sm.length ? `<div class="scroll"><table><thead><tr><th>셀메이트 상품 / 옵션 / 바코드</th><th>제외한 날</th><th></th></tr></thead><tbody>${sm.map(([k, v]) =>
+  `<tr><td><div class="nm">${esc(v.n || '')}</div><div class="bc">${esc(v.b || k)}</div></td><td class="op2">${esc(day(v.t))}</td><td><button class="btn mini" data-unpermsm="${esc(k)}">복구</button></td></tr>`).join('')}</tbody></table></div>`
+  : '<div class="empty">영구 제외한 셀메이트 옵션이 없습니다.</div>';
+ const q = $('qPerm').value.trim().toUpperCase();
+ const last = {}; state.hist.forEach(h => { if (!last[h.id]) last[h.id] = h.t; });
+ const rows = chRows.filter(r => !q || (r.k + ' ' + r.n).toUpperCase().includes(q)).sort((a, b) => (last[b.k] || 0) - (last[a.k] || 0));
+ $('tPermCh').innerHTML = rows.length ? `<p class="note">${fmt(chRows.length)}건${rows.length !== chRows.length ? ` · 검색 결과 ${fmt(rows.length)}건` : ''}</p><div class="scroll"><table><thead><tr><th>판매처</th><th>판매처 상품 / 옵션 · 키</th><th>제외한 날</th><th></th></tr></thead><tbody>${rows.slice(0, 300).map(r =>
+  `<tr><td>${esc(r.ch)}</td><td><div class="nm">${esc(r.n || '(이름 정보 없음)')}</div><div class="bc">${esc(r.k)}</div></td><td class="op2">${esc(last[r.k] ? new Date(last[r.k]).toLocaleDateString('ko-KR') : '공유 목록')}</td><td><button class="btn mini" data-unpermch="${esc(r.k)}">복구</button></td></tr>`).join('')}</tbody></table></div>`
+  : '<div class="empty">영구 제외한 판매처 상품이 없습니다.</div>';
+ $('cPerm').textContent = fmt(sm.length + chRows.length);
 }
 function restore(id){
  const s = state.shared[id], l = state.learned[id];
@@ -710,10 +748,11 @@ function renderManage(){
   return { k, ch: k.slice(0, k.indexOf('|')), src, v, under, rev: src === 'shared' && s && s.r, stale, t: last[k] || 0, n: nameOf(k) };
  });
  renderExcluded(allRows.filter(r => r.v === '제외'), idx);
- let rows = allRows.filter(r => r.v !== '제외' && (!ch || r.ch === ch) && (!q || (r.k + ' ' + r.n + ' ' + r.v).toUpperCase().includes(q)) &&
+ renderPerm(allRows.filter(r => r.v === '영구제외'), idx);
+ let rows = allRows.filter(r => r.v !== '제외' && r.v !== '영구제외' && (!ch || r.ch === ch) && (!q || (r.k + ' ' + r.n + ' ' + r.v).toUpperCase().includes(q)) &&
   (!f || (f === 'rel' ? r.v === '해제' : f === 'rev' ? r.rev : f === 'stale' ? r.stale : r.src === f)));
  rows.sort((a, b) => b.t - a.t || ({ manual: 0, learned: 1, shared: 2 }[a.src] - { manual: 0, learned: 1, shared: 2 }[b.src]) || a.k.localeCompare(b.k));
- $('cMg').textContent = fmt(keys.size);
+ $('cMg').textContent = fmt(allRows.filter(r => r.v !== '영구제외').length);
  rows.sort((a, b) => b.t - a.t || 0);
  const total = rows.length; rows = rows.slice(0, 300);
  const SRC = { manual: '수동', learned: '누적', shared: '공유' };
@@ -738,8 +777,9 @@ function mergedEntries(){
 function exportJson(){
  const e = mergedEntries(), keys = Object.keys(e);
  const d = new Date(), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
- return '{\n"version": 1,\n"updated": "' + day + '",\n"note": "판매처 키 → 셀메이트 바코드. b=\\"제외\\"는 대조 제외, r=1은 확인 필요(추정 매핑).",\n"entries": {\n' +
-  keys.map(k => JSON.stringify(k) + ': ' + JSON.stringify(e[k])).join(',\n') + '\n}\n}\n';
+ return '{\n"version": 1,\n"updated": "' + day + '",\n"note": "판매처 키 → 셀메이트 바코드. b=\\"제외\\"는 대조 제외, \\"영구제외\\"는 영구 제외, r=1은 확인 필요(추정 매핑).",\n"entries": {\n' +
+  keys.map(k => JSON.stringify(k) + ': ' + JSON.stringify(e[k])).join(',\n') + '\n},\n"permSm": [\n' +
+  Object.values(permSmAll()).map(v => JSON.stringify({ b: v.b, n: v.n, t: v.t || undefined })).join(',\n') + '\n]\n}\n';
 }
 function download(name, text){
  try { const u = URL.createObjectURL(new Blob([text], { type: 'application/json' })); const a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 2000); toast('mapping.json을 내려받았습니다 (막혔다면 백업 칸에서 복사하세요)'); }
@@ -750,6 +790,9 @@ document.addEventListener('change', e => { if (e.target.matches('.mapin')) { con
 document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
  if (b.dataset.ign) { const r = state.R.master[+b.dataset.r]; setIgnore(b.dataset.ign, { t: Date.now(), diff: r.diff, n: r.name + ' · ' + r.opt }, '안 봐도 됨으로 숨겼습니다', true); }
  else if (b.dataset.unign) { const prev = state.ignore[b.dataset.unign]; setIgnore(b.dataset.unign, null, '불일치 목록으로 복구했습니다'); toast('불일치 목록으로 복구했습니다', { a: 'reign', k: b.dataset.unign, v: prev }); }
+ else if (b.dataset.tact === 'permsmUndo') { $('toast').classList.remove('on', 'undo'); const k = b.dataset.tk, p0 = toast.payload;
+  if (p0.prevLocal) state.permSm[k] = p0.prevLocal; else delete state.permSm[k]; if (p0.prevOff) state.permOff[k] = true; else delete state.permOff[k];
+  store.set('stockrec.permsm.v1', state.permSm); store.set('stockrec.permoff.v1', state.permOff); recompute(); toast('되돌렸습니다'); }
  else if (b.dataset.tact) { $('toast').classList.remove('on', 'undo'); const k = b.dataset.tk;
   if (b.dataset.tact === 'unign') setIgnore(k, null, '되돌렸습니다'); else setIgnore(k, toast.payload, '되돌렸습니다'); }
  else if (b.dataset.undo != null) { const i = +b.dataset.undo; $('toast').classList.remove('on', 'undo'); undo(i); }
@@ -759,6 +802,10 @@ document.addEventListener('click', e => { const b = e.target.closest('button'); 
  else if (b.dataset.dl) delLearned(b.dataset.dl, '누적 매핑을 삭제했습니다');
  else if (b.dataset.auto) setManual(b.dataset.auto, '자동', '공유값 대신 자동 규칙을 씁니다');
  else if (b.dataset.rest) restore(b.dataset.rest);
+ else if (b.dataset.permch) setManual(b.dataset.permch, '영구제외', '영구 제외했습니다 — 영구 제외 탭에서만 보입니다');
+ else if (b.dataset.unpermch) setManual(b.dataset.unpermch, '제외', '복구했습니다 — 매핑 관리 탭 제외 목록으로 돌아갔습니다');
+ else if (b.dataset.permsm) { const r = state.R.master[+b.dataset.permsm]; setPermSm(nb(r.barcode), { t: Date.now(), b: r.barcode, n: r.name + ' · ' + r.opt }, '영구 제외했습니다 — 영구 제외 탭에서만 보입니다'); }
+ else if (b.dataset.unpermsm) setPermSm(b.dataset.unpermsm, null, '복구했습니다 — 다시 대조에 포함됩니다');
  else if (b.dataset.rel) setManual(b.dataset.rel, '해제', '매핑을 해제했습니다 — 매핑 검토 탭에서 다시 지정하세요');
  else if (b.dataset.copy) copyTable(b.dataset.copy);
  else if (b.id === 'resetAll') { if (b.dataset.sure) { delete b.dataset.sure; b.textContent = '전체 초기화'; resetAll(); } else { b.dataset.sure = 1; b.textContent = '한 번 더 누르면 초기화'; setTimeout(() => { delete b.dataset.sure; b.textContent = '전체 초기화'; }, 4000); } }
@@ -800,9 +847,9 @@ function copyTable(which){
 }
 ['qAll','fAll','qMis','fMis','dMis','sMis'].forEach(id => $(id).addEventListener('input', render));
 ['fMap','cMapCh','qMap'].forEach(id => $(id).addEventListener('input', renderMap));
-['fMan','cMan','qMan','qEx','cEx'].forEach(id => $(id).addEventListener('input', renderManage));
+['fMan','cMan','qMan','qEx','cEx','qPerm'].forEach(id => $(id).addEventListener('input', renderManage));
 
-function route(){ const v = (location.hash || '#all').slice(1); const ok = ['all','mismatch','mapping','manage'].includes(v) ? v : 'all';
+function route(){ const v = (location.hash || '#all').slice(1); const ok = ['all','mismatch','mapping','manage','perm'].includes(v) ? v : 'all';
  document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + ok));
  document.querySelectorAll('nav.tabs a').forEach(a => a.classList.toggle('on', a.dataset.v === ok)); }
 function measure(){ const nav = document.querySelector('nav.tabs'), tl = document.querySelector('.view.on .tools');
@@ -815,6 +862,7 @@ $('learnOn').checked = store.get('stockrec.learnOn', true);
 recompute();
 fetch('mapping.json', { cache: 'no-store' }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(j => {
  state.shared = j.entries || {};
+ (j.permSm || []).forEach(v => { if (v && v.b) state.sharedPermSm[nb(v.b)] = { b: v.b, n: v.n || '', t: v.t || 0 }; });
  for (const e of Object.values(state.shared)) if (e.s && e.b && !state.smNames[nb(e.b)]) { const i = e.s.lastIndexOf(' · '); state.smNames[nb(e.b)] = i > 0 ? [e.s.slice(0, i), e.s.slice(i + 3)] : [e.s, '']; } state.sharedMsg = `공유 매핑표 ${j.updated || ''} 기준`; recompute();
 }).catch(() => { state.sharedMsg = '공유 매핑표(mapping.json)를 찾지 못해 자동 규칙만 사용합니다'; recompute(); });
 }
